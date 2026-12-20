@@ -1,0 +1,6 @@
+{
+  "name": "Eclipse Studio",
+  "description": "An interstellar dark-eclipse creative studio for fundraising campaigns: AI social post generation, image/video/audio creation and editing, platform optimization presets, library sync, downloads, and targeted social sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

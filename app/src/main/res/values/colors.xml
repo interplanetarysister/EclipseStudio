@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="void_background">#FF05070F</color>
+    <color name="deep_orbit">#FF0C1120</color>
+    <color name="corona_amber">#FFFFB347</color>
+    <color name="pulsar_cyan">#FF5CE1E6</color>
+    <color name="nebula_rose">#FFFF6B8B</color>
+    <color name="starlight_white">#FFF2F5FC</color>
+</resources>

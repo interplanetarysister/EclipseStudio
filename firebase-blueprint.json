@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "Campaign": {
+      "title": "Campaign",
+      "description": "A user-connected fundraising campaign used to drive AI social content and media production.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Campaign title (1-120 chars)."
+        },
+        "organizer": {
+          "type": "string",
+          "description": "Organizer or nonprofit name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["MEDICAL", "CLIMATE", "EDUCATION", "ANIMALS", "COMMUNITY", "ARTS", "EMERGENCY", "OTHER"],
+          "description": "Cause category."
+        },
+        "story": {
+          "type": "string",
+          "description": "Campaign description and pitch story."
+        },
+        "goalAmount": {
+          "type": "number",
+          "description": "Funding goal in USD."
+        },
+        "raisedAmount": {
+          "type": "number",
+          "description": "Current raised amount in USD."
+        },
+        "deadline": {
+          "type": "string",
+          "description": "Campaign deadline date or label."
+        },
+        "donationUrl": {
+          "type": "string",
+          "description": "Public donation or campaign page URL."
+        },
+        "talkingPoints": {
+          "type": "array",
+          "description": "Key story beats and impact bullets (max 12)."
+        },
+        "milestones": {
+          "type": "array",
+          "description": "Funding milestone descriptions (max 12)."
+        },
+        "accentKey": {
+          "type": "string",
+          "enum": ["CORONA", "PULSAR", "NEBULA", "AURORA"],
+          "description": "Visual accent preset key."
+        },
+        "coverDrawableKey": {
+          "type": "string",
+          "description": "Optional bundled template artwork key."
+        },
+        "starterTemplate": {
+          "type": "boolean",
+          "description": "Whether cloned from a starter fundraising template."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; clients must write FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; clients must write FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "organizer",
+        "category",
+        "story",
+        "goalAmount",
+        "raisedAmount",
+        "deadline",
+        "donationUrl",
+        "talkingPoints",
+        "milestones",
+        "accentKey",
+        "starterTemplate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibraryAsset": {
+      "title": "LibraryAsset",
+      "description": "Metadata for a saved fundraising social post, image, video/reel, or audio asset in the user library.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "campaignId": {
+          "type": "string",
+          "description": "Optional linked campaign document ID."
+        },
+        "assetType": {
+          "type": "string",
+          "enum": ["POST", "IMAGE", "VIDEO", "AUDIO"],
+          "description": "Type of creative asset."
+        },
+        "platformPresetId": {
+          "type": "string",
+          "description": "Optional platform optimization preset identifier."
+        },
+        "title": {
+          "type": "string",
+          "description": "Asset title."
+        },
+        "hook": {
+          "type": "string",
+          "description": "Opening hook or headline."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Social post body copy or transcript."
+        },
+        "cta": {
+          "type": "string",
+          "description": "Call-to-action line."
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Hashtag list (max 30)."
+        },
+        "scriptBeats": {
+          "type": "array",
+          "description": "Storyboard or narration beats (max 20)."
+        },
+        "localFileName": {
+          "type": "string",
+          "description": "Relative filename in app-private media storage."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the associated media file."
+        },
+        "aspectRatioLabel": {
+          "type": "string",
+          "description": "Aspect ratio label such as 9:16, 1:1, 4:5, 16:9."
+        },
+        "width": {
+          "type": "integer",
+          "description": "Pixel width of rendered image or video."
+        },
+        "height": {
+          "type": "integer",
+          "description": "Pixel height of rendered image or video."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Duration in milliseconds for video or audio."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "READY", "SHARED"],
+          "description": "Publishing readiness status."
+        },
+        "sharedPlatforms": {
+          "type": "array",
+          "description": "List of platform keys where this asset was shared (max 12)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; clients must write FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; clients must write FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "campaignId",
+        "assetType",
+        "platformPresetId",
+        "title",
+        "hook",
+        "caption",
+        "cta",
+        "hashtags",
+        "scriptBeats",
+        "localFileName",
+        "mimeType",
+        "aspectRatioLabel",
+        "width",
+        "height",
+        "durationMs",
+        "status",
+        "sharedPlatforms",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "User-owned fundraising campaigns."
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/LibraryAsset" },
+      "description": "User-owned generated posts and media library metadata."
+    }
+  }
+}
