@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
-    <string name="firestore_database_id" translatable="false">ai-studio-android-eclipses-964edfb8-899c-4575-a01c-f093a4a6c5b9</string>
-    <string name="recaptcha_site_key" translatable="false">6Lf5kEwuAAAAAKo7ks0H0Jm7aW2Sg-dyoQ4N-JAS</string>
+    <string name="firestore_database_id" translatable="false">ifund-agent-builder</string>
 </resources>

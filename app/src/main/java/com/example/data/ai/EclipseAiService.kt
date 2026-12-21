@@ -10,10 +10,6 @@ import com.example.data.model.PlatformPreset
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.AspectRatio
-import com.google.firebase.ai.type.ImageConfig
-import com.google.firebase.ai.type.ImagePart
-import com.google.firebase.ai.type.ImageSize
 import com.google.firebase.ai.type.InlineDataPart
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
@@ -21,7 +17,6 @@ import com.google.firebase.ai.type.ResponseModality
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
-import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
@@ -40,13 +35,27 @@ import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 
 private const val TAG = "EclipseAiService"
-private const val PRIMARY_MODEL = "gemini-4-hydrogen"
-private const val FALLBACK_MODEL = "gemini-3.5-flash-lite"
-private const val IMAGE_MODEL = "gemini-nano-banana-2.1"
+// Official model order (docs/IMPLEMENTATION_PLAN.md, decided 2026-12-20):
+// gemini-3.5-flash-lite is the live-proven free-tier primary; gemini-4-hydrogen
+// is failover only (503 observed). Pinned model names only, no aliases.
+private const val PRIMARY_MODEL = "gemini-3.5-flash-lite"
+private const val FALLBACK_MODEL = "gemini-4-hydrogen"
+// Nano Banana (gemini-nano-banana-2.1) is intentionally NOT called from here:
+// its free-tier API limit is 0 requests/minute and 0 requests/day (verified
+// 2026-12-20) — it is free only inside Google's own apps and paid via API.
+// Gemini image generation is BYOK-only in IFund; standalone Eclipse has no
+// BYOK vault route yet, so image generation is honestly gated below rather
+// than presented as free or prompting for a user API key in the app.
 private const val TTS_MODEL = "gemini-3.1-flash-tts-preview"
-private const val PRIMARY_TIMEOUT_MS = 25_000L
-private const val FALLBACK_TIMEOUT_MS = 35_000L
-private const val IMAGE_TIMEOUT_MS = 60_000L
+private const val NANO_BANANA_GATE_MESSAGE =
+    "AI image generation isn't enabled in standalone Eclipse yet. Gemini Nano Banana " +
+        "is not free via API (free-tier limit 0/day) and is BYOK-only in IFund, so it is " +
+        "never presented as free here and no API key is asked for in this app. Import a " +
+        "photo, use your campaign cover, or generate free in IFund Eclipse " +
+        "(Workers AI route) and import the result."
+private const val PRIMARY_TIMEOUT_MS = 35_000L
+// Failover gets a short timeout (official plan): hydrogen is the fallback, not the workhorse.
+private const val FALLBACK_TIMEOUT_MS = 20_000L
 
 private val TRANSIENT_HTTP_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -156,25 +165,6 @@ class EclipseAiService {
             modelName = TTS_MODEL,
             generationConfig = generationConfig {
                 responseModalities = listOf(ResponseModality.AUDIO)
-            },
-        )
-    }
-
-    private fun buildImageModel(preset: PlatformPreset?): GenerativeModel {
-        val ratio = when (preset?.aspectRatioLabel) {
-            "9:16" -> AspectRatio.PORTRAIT_9x16
-            "16:9", "1.91:1" -> AspectRatio.LANDSCAPE_16x9
-            "4:5" -> AspectRatio.PORTRAIT_3x4
-            else -> AspectRatio.SQUARE_1x1
-        }
-        return Firebase.ai.generativeModel(
-            modelName = IMAGE_MODEL,
-            generationConfig = generationConfig {
-                responseModalities = listOf(ResponseModality.IMAGE)
-                imageConfig = ImageConfig.builder()
-                    .setAspectRatio(ratio)
-                    .setImageSize(ImageSize.SIZE_1K)
-                    .build()
             },
         )
     }
@@ -359,31 +349,12 @@ class EclipseAiService {
 
     suspend fun generateImage(prompt: String, preset: PlatformPreset?): Bitmap {
         require(prompt.isNotBlank()) { "Enter an image prompt to generate artwork." }
-        val model = buildImageModel(preset)
-        val response = withTimeout(IMAGE_TIMEOUT_MS) {
-            model.generateContent(prompt)
-        }
-        return response.candidates.firstOrNull()
-            ?.content?.parts?.filterIsInstance<ImagePart>()
-            ?.firstOrNull()?.image
-            ?: throw IllegalStateException("The image model returned no image. Please refine your prompt and try again.")
+        throw IllegalStateException(NANO_BANANA_GATE_MESSAGE)
     }
 
     suspend fun editImage(inputBitmap: Bitmap, instruction: String, preset: PlatformPreset?): Bitmap {
         require(instruction.isNotBlank()) { "Enter an edit instruction first." }
-        val model = buildImageModel(preset)
-        val response = withTimeout(IMAGE_TIMEOUT_MS) {
-            model.generateContent(
-                content {
-                    image(inputBitmap)
-                    text(instruction)
-                },
-            )
-        }
-        return response.candidates.firstOrNull()
-            ?.content?.parts?.filterIsInstance<ImagePart>()
-            ?.firstOrNull()?.image
-            ?: throw IllegalStateException("The image model returned no edited image.")
+        throw IllegalStateException(NANO_BANANA_GATE_MESSAGE)
     }
 
     suspend fun generateVoiceover(script: String, voiceStyle: String): GeneratedAudioResult {

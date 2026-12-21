@@ -289,7 +289,7 @@ class StudioViewModel(
             return
         }
         viewModelScope.launch {
-            _imageOpState.value = AsyncOpState.Loading("Synthesizing image with Gemini (30–60s)…")
+            _imageOpState.value = AsyncOpState.Loading("Checking AI image route…")
             try {
                 val bmp = aiService.generateImage(prompt, _selectedPreset.value)
                 _sourceBitmap.value = bmp
