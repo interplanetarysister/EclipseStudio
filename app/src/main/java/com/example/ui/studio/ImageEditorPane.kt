@@ -215,7 +215,7 @@ fun ImageEditorPane(
                             Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = PulsarCyan, modifier = Modifier.size(34.dp))
                             Text("Generate or import an image", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
                             Text(
-                                "Use Gemini Nano Banana 2.1, pick a photo, or load your campaign cover.",
+                                "Pick a photo or load your campaign cover. AI image generation (Gemini Nano Banana) is BYOK-only — not free via API — and isn't enabled in standalone Eclipse yet; generate free in IFund Eclipse and import it here.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -295,6 +295,11 @@ fun ImageEditorPane(
         AstralSurfaceCard(containerColor = DeepOrbitSurface) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("AI Image Generate & Edit", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                Text(
+                    "Nano Banana image generation is BYOK-only (free API limit 0/day) and not enabled in standalone Eclipse yet — no API key is asked for here. Photo import, campaign cover, filters, and overlays work now; free generation is in IFund Eclipse.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 OutlinedTextField(
                     value = prompt,
                     onValueChange = onPromptChange,

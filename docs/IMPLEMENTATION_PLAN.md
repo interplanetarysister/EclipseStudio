@@ -77,3 +77,38 @@ Verification summary: Workers AI 10,000 Neurons/day shared pool, over-limit fail
 
 ### Unverified / next
 - Standalone app build/run from repo code (no Android SDK verification yet), App Check registration, Firestore saved-creation writes E2E, Gemini BYOK image/TTS signed-in paths, Todoist connect completion, repo visibility decision.
+
+### Standalone slice — 2026-12-20 late PT (compile repair + honest gating)
+
+- **Model order fixed in code:** `EclipseAiService` primary is now
+  `gemini-3.5-flash-lite` (live-proven free-tier), failover
+  `gemini-4-hydrogen` with a short timeout. The extracted code had them
+  reversed.
+- **Nano Banana gated, never presented as free:** `generateImage` /
+  `editImage` no longer call `gemini-nano-banana-2.1` (free-tier API limit
+  0/min and 0/day, verified 2026-12-20). They return an honest message:
+  BYOK-only in IFund, not enabled in standalone Eclipse yet, no API key is
+  asked for in the app, and free generation is in IFund Eclipse (Workers AI
+  route) with import back here. Image Studio copy says the same; photo
+  import, campaign cover, filters, and overlays are unaffected.
+- **App Check: reCAPTCHA → Play Integrity (release).** reCAPTCHA is the web
+  provider and shipped in the extracted AI Studio code by default; Android
+  release now installs `PlayIntegrityAppCheckProviderFactory` (debug still
+  uses the debug provider) and the `recaptcha_site_key` resource is removed.
+  Console step still owed by Mikki (not done by code): register Play
+  Integrity for the Android app in Firebase console → App Check, and
+  distribute through Google Play for verdicts to pass. Until then, enforced
+  Firebase services may reject release App Check tokens.
+- **Firestore database name corrected (code-only):**
+  `firestore_database_id` and `firebase.json` now use `ifund-agent-builder`
+  instead of the AI Studio applet database id. No console change was made;
+  rules deployment to that database is a separate, Mikki-approved step.
+- **Compile repair:** `default_web_client_id` is generated from
+  `app/google-services.json`, which is not in this repo (Firebase console
+  artifact). Auth now looks it up by name and reports the missing
+  configuration honestly instead of failing the build; adding the real
+  `google-services.json` restores Google Sign-In with no code change.
+- **Build:** JDK 21 + Android SDK platform 37.0 / build-tools 36.0.0
+  bootstrapped at $0 in the build VM; `:app:compileDebugKotlin` passes
+  (3 deprecation warnings). Repo visibility was not changed (still public;
+  Mikki's decision).
