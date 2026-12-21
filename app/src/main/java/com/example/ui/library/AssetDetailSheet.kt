@@ -197,7 +197,7 @@ fun AssetDetailContent(
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .map { if (it.startsWith("#")) it else "#$it" }
-            .take(30)
+            .take(20)
     }
 
     val previewShareText = remember(hook, caption, cta, parsedHashtags) {

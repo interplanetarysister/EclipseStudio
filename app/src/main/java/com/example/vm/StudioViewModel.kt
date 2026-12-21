@@ -451,7 +451,7 @@ class StudioViewModel(
                     hook = currentScenes.firstOrNull()?.caption.orEmpty().take(360),
                     caption = currentScenes.joinToString("\n") { it.caption }.take(4000),
                     cta = campaign?.donationUrl.orEmpty().take(200),
-                    scriptBeats = currentScenes.map { it.caption }.take(20),
+                    scriptBeats = currentScenes.map { it.caption }.take(12),
                     localFileName = outFile.name,
                     mimeType = "video/mp4",
                     aspectRatioLabel = preset?.aspectRatioLabel ?: "9:16",

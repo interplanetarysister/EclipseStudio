@@ -1,19 +1,29 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Eclipse Studio backup policy (Android 12+, API 31+; see
+  docs/SECURITY_AND_RELEASE.md).
+
+  allowBackup stays true so harmless app state can restore, but nothing
+  sensitive ever leaves the device via cloud backup or device transfer:
+  - eclipse_media/ (private user media) and share_cache/ are excluded;
+    media is re-imported/re-generated on a new device, never silently
+    copied to a cloud backup.
+  - ALL shared preferences are excluded: the app itself stores none, and
+    this covers the App Check debug secret
+    (com.google.firebase.appcheck.debug.store.*) and Firebase Auth state.
+  - ALL databases are excluded (Firestore offline cache / auth storage).
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="file" path="eclipse_media/"/>
+        <exclude domain="cache" path="share_cache/"/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="database" path="."/>
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="file" path="eclipse_media/"/>
+        <exclude domain="cache" path="share_cache/"/>
+        <exclude domain="sharedpref" path="."/>
+        <exclude domain="database" path="."/>
     </device-transfer>
-    -->
 </data-extraction-rules>

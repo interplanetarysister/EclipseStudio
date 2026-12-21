@@ -18,3 +18,13 @@ local.properties
 debug.keystore
 .android-preview/
 *-debug.log
+
+# Signing material and secrets — never commit (see docs/SECURITY_AND_RELEASE.md)
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+!.env.example
+# Firestore rules test tooling
+node_modules/
