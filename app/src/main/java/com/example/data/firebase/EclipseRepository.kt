@@ -180,7 +180,7 @@ class EclipseRepository(private val db: FirebaseFirestore) {
                     "hook" to hook.trim().take(400),
                     "caption" to caption.trim().take(5000),
                     "cta" to cta.trim().take(240),
-                    "hashtags" to hashtags.map { it.trim().take(60) }.filter { it.isNotEmpty() }.take(30),
+                    "hashtags" to hashtags.map { it.trim().take(60) }.filter { it.isNotEmpty() }.take(20),
                     "platformPresetId" to platformPresetId.take(64),
                     "status" to status.name,
                     "updatedAt" to FieldValue.serverTimestamp(),
@@ -201,7 +201,7 @@ class EclipseRepository(private val db: FirebaseFirestore) {
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid).collection("assets").document(assetId)
             docPath = docRef.path
-            val updated = (existingPlatforms + platformKey).distinct().take(12)
+            val updated = (existingPlatforms + platformKey).distinct().takeLast(8)
             docRef.update(
                 mapOf(
                     "status" to AssetStatus.SHARED.name,

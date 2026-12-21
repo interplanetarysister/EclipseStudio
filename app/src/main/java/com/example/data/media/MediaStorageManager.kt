@@ -59,10 +59,12 @@ class MediaStorageManager(private val context: Context) {
     private val appContext = context.applicationContext
     val mediaDir: File = File(appContext.filesDir, "eclipse_media").apply { mkdirs() }
 
-    fun fileFor(fileName: String): File = File(mediaDir, fileName)
+    // localFileName comes from Firestore; only a plain basename may
+    // resolve inside eclipse_media (see MediaFileSafety).
+    fun fileFor(fileName: String): File = MediaFileSafety.containedFile(mediaDir, fileName)
 
     fun newFile(prefix: String, extension: String): File =
-        File(mediaDir, "${prefix}_${System.currentTimeMillis()}.$extension")
+        File(mediaDir, MediaFileSafety.safeGeneratedName(prefix, extension, System.currentTimeMillis()))
 
     fun loadBitmap(fileName: String): Bitmap? {
         if (fileName.isBlank()) return null

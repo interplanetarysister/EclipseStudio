@@ -1,13 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pre-Android-12 (API < 31) full-backup rules; mirrors
+  data_extraction_rules.xml. See docs/SECURITY_AND_RELEASE.md.
+  Private media (eclipse_media/), all shared preferences (App Check
+  debug secret, Firebase Auth state) and all databases (Firestore
+  offline cache) are never backed up. Cache is not part of Auto Backup
+  on these versions, so share_cache/ needs no entry here.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="file" path="eclipse_media/"/>
+    <exclude domain="sharedpref" path="."/>
+    <exclude domain="database" path="."/>
 </full-backup-content>

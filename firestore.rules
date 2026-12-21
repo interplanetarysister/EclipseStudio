@@ -26,10 +26,83 @@ service cloud.firestore {
       return resource.data;
     }
 
-    function isValidStringList(val, maxItems) {
-      return val is list &&
-        val.size() <= maxItems &&
-        (val.size() == 0 || val[0] is string);
+    // Firestore rules have no loops and no recursion, so element types
+    // are checked by index, inline and grouped by size so short lists
+    // short-circuit (function-per-index blew the 1000-expression
+    // evaluation limit on assets, emulator-verified). Per-element
+    // length is capped by joining with a \x01 separator (join alone
+    // would coerce non-strings, hence the index checks) and matching
+    // each segment against the caller's length pattern. A non-string
+    // or over-long element at ANY position denies the write.
+    // List caps (hashtags 20, scriptBeats 12, sharedPlatforms 8) are
+    // sized so maximum-size assets stay under the expression limit;
+    // the client enforces the same caps before saving.
+    function isValidStringList12(val, pattern) {
+      return val is list && val.size() <= 12 &&
+        (val.size() <= 0 || val[0] is string) &&
+        (val.size() <= 1 || val[1] is string) &&
+        (val.size() <= 2 || val[2] is string) &&
+        (val.size() <= 3 || val[3] is string) &&
+        (val.size() <= 4 || val[4] is string) &&
+        (val.size() <= 5 || val[5] is string) &&
+        (val.size() <= 6 || val[6] is string) &&
+        (val.size() <= 7 || val[7] is string) &&
+        (val.size() <= 8 || val[8] is string) &&
+        (val.size() <= 9 || val[9] is string) &&
+        (val.size() <= 10 || val[10] is string) &&
+        (val.size() <= 11 || val[11] is string) &&
+        val.join('\x01').matches(pattern);
+    }
+
+    function isValidStringList20(val, pattern) {
+      return val is list && val.size() <= 20 &&
+        (val.size() <= 0 || val[0] is string) &&
+        (val.size() <= 1 || val[1] is string) &&
+        (val.size() <= 2 || val[2] is string) &&
+        (val.size() <= 3 || val[3] is string) &&
+        (val.size() <= 4 || val[4] is string) &&
+        (val.size() <= 5 || val[5] is string) &&
+        (val.size() <= 6 || val[6] is string) &&
+        (val.size() <= 7 || val[7] is string) &&
+        (val.size() <= 8 || val[8] is string) &&
+        (val.size() <= 9 || val[9] is string) &&
+        (val.size() <= 10 || val[10] is string) &&
+        (val.size() <= 11 || val[11] is string) &&
+        (val.size() <= 12 || ((val.size() <= 12 || val[12] is string) && (val.size() <= 13 || val[13] is string) && (val.size() <= 14 || val[14] is string) && (val.size() <= 15 || val[15] is string) && (val.size() <= 16 || val[16] is string) && (val.size() <= 17 || val[17] is string) && (val.size() <= 18 || val[18] is string) && (val.size() <= 19 || val[19] is string))) &&
+        val.join('\x01').matches(pattern);
+    }
+
+    function isValidStringList8(val, pattern) {
+      return val is list && val.size() <= 8 &&
+        (val.size() <= 0 || val[0] is string) &&
+        (val.size() <= 1 || val[1] is string) &&
+        (val.size() <= 2 || val[2] is string) &&
+        (val.size() <= 3 || val[3] is string) &&
+        (val.size() <= 4 || val[4] is string) &&
+        (val.size() <= 5 || val[5] is string) &&
+        (val.size() <= 6 || val[6] is string) &&
+        (val.size() <= 7 || val[7] is string) &&
+        val.join('\x01').matches(pattern);
+    }
+
+    // Empty, or a public https URL: dotted host, no credentials, no
+    // spaces or control characters. The client upgrades http:// to
+    // https:// before saving (sanitizeDonationUrl in Models.kt), so
+    // javascript:/data:/http: values can never be stored.
+    function isValidDonationUrl(val) {
+      return val is string && val.size() <= 500 &&
+        (val == '' ||
+          val.matches('^https://[^\\s\\x00-\\x1F\\x7F/@]+(\\.[^\\s\\x00-\\x1F\\x7F/@]+)+(/[^\\s\\x00-\\x1F\\x7F]*)?$'));
+    }
+
+    // Empty, or a plain basename the app itself generates
+    // (prefix_timestamp.ext): no slash, backslash, leading dot, or '..'.
+    // The client also enforces canonical containment in eclipse_media/
+    // (MediaFileSafety), so a stored name can never escape the sandbox.
+    function isValidLocalFileName(val) {
+      return val is string && val.size() <= 260 &&
+        (val == '' ||
+          (val.matches('^[A-Za-z0-9][A-Za-z0-9._-]*$') && !val.matches('.*\\.\\..*')));
     }
 
     function isValidCampaign(data, userId) {
@@ -41,9 +114,9 @@ service cloud.firestore {
         data.goalAmount is number && data.goalAmount >= 0 && data.goalAmount <= 100000000 &&
         data.raisedAmount is number && data.raisedAmount >= 0 && data.raisedAmount <= 100000000 &&
         data.deadline is string && data.deadline.size() <= 40 &&
-        data.donationUrl is string && data.donationUrl.size() <= 500 &&
-        isValidStringList(data.talkingPoints, 12) &&
-        isValidStringList(data.milestones, 12) &&
+        isValidDonationUrl(data.donationUrl) &&
+        isValidStringList12(data.talkingPoints, '^([^\x01]{0,240}\x01)*[^\x01]{0,240}$') &&
+        isValidStringList12(data.milestones, '^([^\x01]{0,240}\x01)*[^\x01]{0,240}$') &&
         data.accentKey in ['CORONA', 'PULSAR', 'NEBULA', 'AURORA'] &&
         (!('coverDrawableKey' in data) || (data.coverDrawableKey is string && data.coverDrawableKey.size() <= 64)) &&
         data.starterTemplate is bool &&
@@ -60,51 +133,40 @@ service cloud.firestore {
         data.hook is string && data.hook.size() <= 400 &&
         data.caption is string && data.caption.size() <= 5000 &&
         data.cta is string && data.cta.size() <= 240 &&
-        isValidStringList(data.hashtags, 30) &&
-        isValidStringList(data.scriptBeats, 20) &&
-        data.localFileName is string && data.localFileName.size() <= 260 &&
+        isValidStringList20(data.hashtags, '^([^\x01]{0,60}\x01)*[^\x01]{0,60}$') &&
+        isValidStringList12(data.scriptBeats, '^([^\x01]{0,300}\x01)*[^\x01]{0,300}$') &&
+        isValidLocalFileName(data.localFileName) &&
         data.mimeType is string && data.mimeType.size() <= 100 &&
         data.aspectRatioLabel is string && data.aspectRatioLabel.size() <= 20 &&
         data.width is int && data.width >= 0 && data.width <= 8192 &&
         data.height is int && data.height >= 0 && data.height <= 8192 &&
         data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 3600000 &&
         data.status in ['DRAFT', 'READY', 'SHARED'] &&
-        isValidStringList(data.sharedPlatforms, 12) &&
+        isValidStringList8(data.sharedPlatforms, '^([^\x01]{0,40}\x01)*[^\x01]{0,40}$') &&
         data.createdAt is timestamp && data.createdAt <= request.time &&
         data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
+    // create+update share one allow so validation is evaluated once
+    // (separate allows doubled expression count and blew the
+    // 1000-expression limit on maximum-size assets, emulator-verified).
+    // Immutability: userId/createdAt must match the existing doc.
     match /users/{userId}/campaigns/{campaignId} {
       allow list: if isOwner(userId);
       allow get: if isOwner(userId) && isValidId(campaignId);
 
-      allow create: if isOwner(userId) &&
+      allow create, update: if isOwner(userId) &&
         isValidId(campaignId) &&
-        incoming().keys().hasAll([
-          'userId', 'title', 'organizer', 'category', 'story',
-          'goalAmount', 'raisedAmount', 'deadline', 'donationUrl',
-          'talkingPoints', 'milestones', 'accentKey', 'starterTemplate',
-          'createdAt', 'updatedAt'
-        ]) &&
         incoming().keys().hasOnly([
           'userId', 'title', 'organizer', 'category', 'story',
           'goalAmount', 'raisedAmount', 'deadline', 'donationUrl',
           'talkingPoints', 'milestones', 'accentKey', 'coverDrawableKey',
           'starterTemplate', 'createdAt', 'updatedAt'
         ]) &&
-        isValidCampaign(incoming(), userId);
-
-      allow update: if isOwner(userId) &&
-        isValidId(campaignId) &&
         isValidCampaign(incoming(), userId) &&
-        incoming().userId == existing().userId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'title', 'organizer', 'category', 'story',
-          'goalAmount', 'raisedAmount', 'deadline', 'donationUrl',
-          'talkingPoints', 'milestones', 'accentKey', 'coverDrawableKey',
-          'starterTemplate', 'updatedAt'
-        ]);
+        (resource == null ||
+          (incoming().userId == existing().userId &&
+           incoming().createdAt == existing().createdAt));
 
       allow delete: if isOwner(userId) && isValidId(campaignId);
     }
@@ -113,35 +175,16 @@ service cloud.firestore {
       allow list: if isOwner(userId);
       allow get: if isOwner(userId) && isValidId(assetId);
 
-      allow create: if isOwner(userId) &&
+      // Exactly 20 keys and isValidLibraryAsset accesses all 20
+      // required fields (missing field errors = deny), so no extra
+      // field can be stored. Cheaper than hasOnly([...20 names...]).
+      allow create, update: if isOwner(userId) &&
         isValidId(assetId) &&
-        incoming().keys().hasAll([
-          'userId', 'campaignId', 'assetType', 'platformPresetId',
-          'title', 'hook', 'caption', 'cta', 'hashtags', 'scriptBeats',
-          'localFileName', 'mimeType', 'aspectRatioLabel',
-          'width', 'height', 'durationMs', 'status', 'sharedPlatforms',
-          'createdAt', 'updatedAt'
-        ]) &&
-        incoming().keys().hasOnly([
-          'userId', 'campaignId', 'assetType', 'platformPresetId',
-          'title', 'hook', 'caption', 'cta', 'hashtags', 'scriptBeats',
-          'localFileName', 'mimeType', 'aspectRatioLabel',
-          'width', 'height', 'durationMs', 'status', 'sharedPlatforms',
-          'createdAt', 'updatedAt'
-        ]) &&
-        isValidLibraryAsset(incoming(), userId);
-
-      allow update: if isOwner(userId) &&
-        isValidId(assetId) &&
+        incoming().keys().size() == 20 &&
         isValidLibraryAsset(incoming(), userId) &&
-        incoming().userId == existing().userId &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'campaignId', 'platformPresetId', 'title', 'hook', 'caption', 'cta',
-          'hashtags', 'scriptBeats', 'localFileName', 'mimeType',
-          'aspectRatioLabel', 'width', 'height', 'durationMs',
-          'status', 'sharedPlatforms', 'updatedAt'
-        ]);
+        (resource == null ||
+          (incoming().userId == existing().userId &&
+           incoming().createdAt == existing().createdAt));
 
       allow delete: if isOwner(userId) && isValidId(assetId);
     }

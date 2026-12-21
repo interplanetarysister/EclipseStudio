@@ -6,6 +6,28 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.IgnoreExtraProperties
 
+/**
+ * Donation URLs are stored only as empty or a public https URL with no
+ * spaces/control characters and no embedded credentials — the same rule
+ * firestore.rules enforces server-side. A pasted http:// link is upgraded
+ * to https:// (donation platforms are https; see
+ * docs/SECURITY_AND_RELEASE.md). Anything else (javascript:, data:,
+ * scheme-relative, credentialed) is dropped to empty rather than stored.
+ */
+fun sanitizeDonationUrl(raw: String): String {
+    val trimmed = raw.trim().take(500)
+    if (trimmed.isEmpty()) return ""
+    val upgraded = when {
+        trimmed.startsWith("https://", ignoreCase = true) -> "https://" + trimmed.substring(8)
+        trimmed.startsWith("http://", ignoreCase = true) -> "https://" + trimmed.substring(7)
+        else -> return ""
+    }
+    if (upgraded.any { it.isWhitespace() || it.isISOControl() }) return ""
+    val authority = upgraded.removePrefix("https://").substringBefore('/').substringBefore('?').substringBefore('#')
+    if (authority.isEmpty() || '@' in authority || '.' !in authority) return ""
+    return upgraded
+}
+
 enum class CampaignCategory(val label: String) {
     MEDICAL("Medical & Care"),
     CLIMATE("Climate & Solar"),
@@ -93,7 +115,7 @@ data class Campaign(
         put("goalAmount", goalAmount.coerceIn(0.0, 100_000_000.0))
         put("raisedAmount", raisedAmount.coerceIn(0.0, 100_000_000.0))
         put("deadline", deadline.trim().take(40))
-        put("donationUrl", donationUrl.trim().take(500))
+        put("donationUrl", sanitizeDonationUrl(donationUrl))
         put("talkingPoints", talkingPoints.map { it.trim().take(240) }.filter { it.isNotEmpty() }.take(12))
         put("milestones", milestones.map { it.trim().take(240) }.filter { it.isNotEmpty() }.take(12))
         put("accentKey", accentEnum.name)
@@ -113,7 +135,7 @@ data class Campaign(
         put("goalAmount", goalAmount.coerceIn(0.0, 100_000_000.0))
         put("raisedAmount", raisedAmount.coerceIn(0.0, 100_000_000.0))
         put("deadline", deadline.trim().take(40))
-        put("donationUrl", donationUrl.trim().take(500))
+        put("donationUrl", sanitizeDonationUrl(donationUrl))
         put("talkingPoints", talkingPoints.map { it.trim().take(240) }.filter { it.isNotEmpty() }.take(12))
         put("milestones", milestones.map { it.trim().take(240) }.filter { it.isNotEmpty() }.take(12))
         put("accentKey", accentEnum.name)
@@ -180,16 +202,16 @@ data class LibraryAsset(
         "hook" to hook.trim().take(400),
         "caption" to caption.trim().take(5000),
         "cta" to cta.trim().take(240),
-        "hashtags" to hashtags.map { it.trim().take(60) }.filter { it.isNotEmpty() }.take(30),
-        "scriptBeats" to scriptBeats.map { it.trim().take(300) }.filter { it.isNotEmpty() }.take(20),
-        "localFileName" to localFileName.take(260),
+        "hashtags" to hashtags.map { it.trim().take(60) }.filter { it.isNotEmpty() }.take(20),
+        "scriptBeats" to scriptBeats.map { it.trim().take(300) }.filter { it.isNotEmpty() }.take(12),
+        "localFileName" to localFileName.takeIf { it.matches(Regex("^[A-Za-z0-9][A-Za-z0-9._-]*$")) && ".." !in it }.orEmpty(),
         "mimeType" to mimeType.take(100),
         "aspectRatioLabel" to aspectRatioLabel.take(20),
         "width" to width.coerceIn(0, 8192),
         "height" to height.coerceIn(0, 8192),
         "durationMs" to durationMs.coerceIn(0, 3_600_000),
         "status" to statusEnum.name,
-        "sharedPlatforms" to sharedPlatforms.map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(12),
+        "sharedPlatforms" to sharedPlatforms.map { it.trim().take(40) }.filter { it.isNotEmpty() }.take(8),
         "createdAt" to FieldValue.serverTimestamp(),
         "updatedAt" to FieldValue.serverTimestamp(),
     )
